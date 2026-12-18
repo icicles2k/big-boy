@@ -1,0 +1,10 @@
+node_modules
+dist
+.git
+.github
+.vscode
+.env
+.env.*
+logs
+data
+*.md

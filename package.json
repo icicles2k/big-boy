@@ -1,0 +1,38 @@
+{
+  "name": "fs-utilities",
+  "version": "2.0.0",
+  "description": "FS Utilities - a Discord moderation bot built with Sapphire, discord.js, Prisma and PostgreSQL.",
+  "private": true,
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "tsc && node dist/index.js",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "prisma:studio": "prisma studio",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "6.19.3",
+    "@prisma/client": "6.19.3",
+    "@sapphire/framework": "5.5.1",
+    "@sapphire/utilities": "^3.18.2",
+    "better-sqlite3": "^12.11.1",
+    "discord.js": "^14.28.1",
+    "dotenv": "^16.6.1",
+    "pg": "^8.16.3",
+    "prisma": "6.19.3"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.19.0",
+    "@types/pg": "^8.15.5",
+    "typescript": "~5.9.3"
+  }
+}

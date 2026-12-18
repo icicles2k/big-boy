@@ -1,0 +1,17 @@
+services:
+  lifeguard:
+    build: .
+    container_name: lifeguard
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Inside the container "localhost" is the container itself, so the
+      # database URL points at your computer via host.docker.internal.
+      DATABASE_URL: ${DOCKER_DATABASE_URL:?Set DOCKER_DATABASE_URL in your .env file}
+      NODE_ENV: production
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Keep the SQLite cooldown database and the log files on your computer.
+      - ./data:/app/data
+      - ./logs:/app/logs
