@@ -1,0 +1,194 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InfractionType {
+  WARN
+  NOTE
+  TIMEOUT
+  UNTIMEOUT
+  BAN
+  UNBAN
+  KICK
+}
+
+enum InfractionSource {
+  MANUAL
+  AUTOMOD
+}
+
+model Infraction {
+  id            String           @id @db.VarChar(12)
+  guildId       String
+  type          InfractionType
+  source        InfractionSource @default(MANUAL)
+  userId        String
+  username      String
+  moderatorId   String
+  moderatorName String
+  reason        String
+  /// The offending message content (automod infractions only).
+  content       String?
+  /// Length of a timeout in milliseconds.
+  durationMs    BigInt?
+  /// When a timeout ends. Used to send the "you've been unmuted" DM after restarts too.
+  endsAt        DateTime?
+  endNotified   Boolean          @default(false)
+  issuedAt      DateTime         @default(now())
+  /// After this date the infraction no longer counts towards automod escalation
+  /// and is hidden from the default warnings list. Null means it never expires.
+  expiresAt     DateTime?
+
+  @@index([guildId, userId])
+  @@index([expiresAt])
+  @@index([type, endsAt, endNotified])
+}
+
+model ErrorReport {
+  /// UUID shown to the user so staff can look the error up.
+  id        String   @id @db.Uuid
+  command   String?
+  userId    String?
+  guildId   String?
+  channelId String?
+  name      String
+  message   String
+  stack     String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+enum WordSeverity {
+  /// Message is deleted and the author gets an automod warning.
+  FILTERED
+  /// Message is deleted and the author is muted straight away.
+  SEVERE
+}
+
+/// Words checked by automod. Seeded from src/config/wordlists.ts the first time the bot starts,
+/// then managed with the addword / rmword / onfilter commands.
+model AutomodWord {
+  word      String       @id
+  severity  WordSeverity @default(FILTERED)
+  addedBy   String
+  createdAt DateTime     @default(now())
+}
+
+/// Strikes filed against staff members. Three uncleared strikes remove their staff roles.
+model StaffStrike {
+  id         String   @id @db.VarChar(12)
+  guildId    String
+  userId     String
+  username   String
+  issuerId   String
+  issuerName String
+  reason     String
+  /// Set when the strikes were "used up" by a staff role removal.
+  cleared    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([guildId, userId])
+}
+
+/// A channel the bot locked, so "unlock" only touches channels it locked itself and restores them exactly.
+model ChannelLock {
+  channelId String   @id
+  guildId   String
+  /// What @everyone's "Send Messages" overwrite was before the lock: "allow" or "neutral".
+  previous  String
+  lockedBy  String
+  createdAt DateTime @default(now())
+
+  @@index([guildId])
+}
+
+/// Members who are marked as away with the afk command.
+model AfkStatus {
+  guildId String
+  userId  String
+  reason  String
+  since   DateTime @default(now())
+
+  @@id([guildId, userId])
+}
+
+/// Domains members may link to (managed with addlink / rmlink).
+model LinkWhitelist {
+  domain    String   @id
+  addedBy   String
+  createdAt DateTime @default(now())
+}
+
+/// Links posted by members that are waiting for staff to approve or deny them.
+model PendingLink {
+  id          String   @id @db.VarChar(12)
+  guildId     String
+  domain      String
+  url         String
+  userId      String
+  username    String
+  channelId   String
+  createdAt   DateTime @default(now())
+
+  @@index([guildId])
+}
+
+/// Words or phrases suggested for the automod that are waiting for approval.
+model PendingWord {
+  id          String   @id @db.VarChar(12)
+  guildId     String
+  word        String
+  severity    WordSeverity @default(FILTERED)
+  suggestedBy String
+  suggestedByName String
+  createdAt   DateTime @default(now())
+
+  @@index([guildId])
+}
+
+/// Two accounts that staff linked together as belonging to the same person.
+model AltLink {
+  guildId   String
+  userId    String
+  altId     String
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@id([guildId, userId, altId])
+  @@index([guildId, altId])
+}
+
+/// Server rules shown by the rule command and managed with rules.
+model Rule {
+  guildId String
+  number  Int
+  text    String
+
+  @@id([guildId, number])
+}
+
+/// Frequently asked questions managed with faqs.
+model Faq {
+  guildId  String
+  number   Int
+  question String
+  answer   String
+
+  @@id([guildId, number])
+}
+
+/// Automod modules that were switched off with the automods command.
+model AutomodSetting {
+  guildId String
+  module  String
+  enabled Boolean @default(true)
+
+  @@id([guildId, module])
+}
